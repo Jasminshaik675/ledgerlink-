@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LedgerLink — Zero-AI Invoice &amp; Expense Approval Portal</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Login Screen -->
+  <div id="loginView" class="login-wrap hidden">
+    <div class="login-card">
+      <div class="brand" style="margin-bottom: 14px;">
+        <div class="brand-mark">LL</div>
+        <div>
+          <div class="brand-title">LedgerLink</div>
+          <div class="brand-sub">Invoice &amp; Approval Ops • Zero AI Inside</div>
+        </div>
+      </div>
+
+      <p style="font-size: 13.5px; color: var(--text-muted); margin: 0 0 12px;">
+        Claude reads your messy invoices &amp; receipts via MCP. LedgerLink stores, calculates, lets your team edit, and publishes live approval links.
+      </p>
+
+      <div class="demo-box">
+        <div><strong>Test Reviewer Account:</strong></div>
+        <div style="margin-top: 4px;">Email: <code>demo@ledgerlink.app</code> &nbsp;|&nbsp; Password: <code>volopay2026</code></div>
+        <button type="button" id="fillDemoBtn" class="btn btn-secondary btn-sm" style="margin-top: 10px;">
+          Fill Test Credentials &amp; Sign In
+        </button>
+      </div>
+
+      <form id="loginForm" class="field" style="gap: 12px;">
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" required placeholder="demo@ledgerlink.app" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <div id="loginError" style="color: var(--danger); font-size: 13px;" class="hidden"></div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In to Workspace</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Authenticated Dashboard -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">LL</div>
+          <div>
+            <div class="brand-title">LedgerLink <span id="workspaceBadge" class="pill pill-slate" style="margin-left: 6px;">Acme APAC Ops</span></div>
+            <div class="brand-sub">Live Finance Approval Portal • Powered by Claude MCP (0% AI inside app)</div>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <span class="pill pill-green" title="Auto-syncs every 4 seconds for incoming Claude MCP updates">● Live Sync</span>
+          <button type="button" id="openConnectBtn" class="btn btn-secondary">Connect Claude (MCP)</button>
+          <button type="button" id="openNewBatchBtn" class="btn btn-secondary">+ New Batch</button>
+          <button type="button" id="openNewInvoiceBtn" class="btn btn-primary">+ Add Invoice</button>
+          <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KPIs -->
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <!-- Approval Batches -->
+      <section>
+        <div class="section-header">
+          <h2 class="section-title">Approval Batches &amp; Live Share Links</h2>
+          <button type="button" id="clearBatchFilterBtn" class="btn btn-secondary btn-sm hidden">Show All Invoices</button>
+        </div>
+        <div class="batches-grid" id="batchesGrid"></div>
+      </section>
+
+      <!-- Main Table + Audit Log -->
+      <section class="main-grid">
+        <div class="card">
+          <div class="toolbar">
+            <div class="tabs" id="statusTabs">
+              <button type="button" class="tab-btn active" data-status="">All</button>
+              <button type="button" class="tab-btn" data-status="pending">Pending</button>
+              <button type="button" class="tab-btn" data-status="approved">Approved</button>
+              <button type="button" class="tab-btn" data-status="paid">Paid</button>
+              <button type="button" class="tab-btn" data-status="rejected">Rejected</button>
+            </div>
+            <input id="searchInput" class="search-input" type="search" placeholder="Search vendor, invoice #, category..." aria-label="Search invoices" />
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vendor &amp; Invoice #</th>
+                  <th>Source</th>
+                  <th>Category &amp; Due</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="invoicesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="card audit-card">
+          <div class="section-header" style="margin-bottom: 4px;">
+            <h3 class="section-title">Live Audit Trail</h3>
+            <span class="pill pill-indigo">MCP + Human</span>
+          </div>
+          <p style="font-size: 12px; color: var(--text-soft); margin: 0;">
+            Tracks entries pushed from Claude and edits made by your finance team.
+          </p>
+          <div class="audit-list" id="auditList"></div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit / Create Invoice Dialog -->
+  <dialog id="invoiceDialog" closedby="any" aria-labelledby="invoiceDialogTitle">
+    <div class="dialog-head">
+      <h1 id="invoiceDialogTitle">Edit Invoice</h1>
+      <button type="button" class="btn btn-secondary btn-sm" id="closeInvoiceDialogBtn" aria-label="Close dialog">Close</button>
+    </div>
+    <form id="invoiceForm">
+      <div class="dialog-body">
+        <input type="hidden" id="editInvoiceId" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="fVendorName">Vendor Name *</label>
+            <input id="fVendorName" required />
+          </div>
+          <div class="field">
+            <label for="fVendorEmail">Vendor Email</label>
+            <input id="fVendorEmail" type="email" />
+          </div>
+          <div class="field">
+            <label for="fInvoiceNumber">Invoice #</label>
+            <input id="fInvoiceNumber" />
+          </div>
+          <div class="field">
+            <label for="fBatchId">Approval Batch</label>
+            <select id="fBatchId"></select>
+          </div>
+          <div class="field">
+            <label for="fInvoiceDate">Invoice Date</label>
+            <input id="fInvoiceDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="fDueDate">Due Date</label>
+            <input id="fDueDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="fCurrency">Currency</label>
+            <select id="fCurrency">
+              <option value="INR">INR (₹)</option>
+              <option value="USD">USD ($)</option>
+              <option value="SGD">SGD (S$)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="AUD">AUD (A$)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fCategory">Category</label>
+            <input id="fCategory" placeholder="e.g. Cloud Infrastructure" />
+          </div>
+          <div class="field">
+            <label for="fTaxRate">Tax / GST (%)</label>
+            <input id="fTaxRate" type="number" min="0" max="100" step="0.01" value="0" />
+          </div>
+          <div class="field">
+            <label for="fStatus">Approval Status</label>
+            <select id="fStatus">
+              <option value="pending">Pending Review</option>
+              <option value="approved">Approved</option>
+              <option value="paid">Paid</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="line-items-box">
+          <div class="section-header" style="margin-bottom: 8px;">
+            <strong style="font-size: 13px;">Line Items</strong>
+            <button type="button" id="addLineItemBtn" class="btn btn-secondary btn-sm">+ Add Line Item</button>
+          </div>
+          <div id="lineItemsContainer"></div>
+        </div>
+
+        <div class="totals-summary tabular">
+          <div>Subtotal: <strong id="previewSubtotal">0.00</strong></div>
+          <div>Tax: <strong id="previewTax">0.00</strong></div>
+          <div>Total: <strong id="previewTotal" style="color: var(--primary);">0.00</strong></div>
+        </div>
+
+        <div class="form-grid" style="margin-top: 14px;">
+          <div class="field field-full">
+            <label for="fNotes">Extraction / Context Notes</label>
+            <textarea id="fNotes" rows="2"></textarea>
+          </div>
+          <div class="field field-full">
+            <label for="fReviewerNote">Finance Reviewer Note</label>
+            <textarea id="fReviewerNote" rows="2" placeholder="Optional comment visible on the shareable approval link..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-foot">
+        <div>
+          <button type="button" id="deleteInvoiceBtn" class="btn btn-danger-outline btn-sm hidden">Delete Invoice</button>
+        </div>
+        <div class="actions-row">
+          <button type="button" id="cancelInvoiceDialogBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- New Batch Dialog -->
+  <dialog id="batchDialog" class="dialog-sm" closedby="any" aria-labelledby="batchDialogTitle">
+    <div class="dialog-head">
+      <h1 id="batchDialogTitle">Create Approval Batch</h1>
+      <button type="button" class="btn btn-secondary btn-sm" id="closeBatchDialogBtn">Close</button>
+    </div>
+    <form id="batchForm">
+      <div class="dialog-body">
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="bTitle">Batch Title *</label>
+          <input id="bTitle" required placeholder="e.g. January Contractor Payouts" />
+        </div>
+        <div class="field">
+          <label for="bDescription">Description</label>
+          <textarea id="bDescription" rows="3" placeholder="Context for your co-founder or accountant..."></textarea>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <span></span>
+        <div class="actions-row">
+          <button type="button" id="cancelBatchDialogBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Batch</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Connect Claude MCP Dialog -->
+  <dialog id="connectDialog" closedby="any" aria-labelledby="connectDialogTitle">
+    <div class="dialog-head">
+      <h1 id="connectDialogTitle">Connect LedgerLink to Claude (MCP)</h1>
+      <button type="button" class="btn btn-secondary btn-sm" id="closeConnectDialogBtn">Close</button>
+    </div>
+    <div class="dialog-body">
+      <p style="margin-top: 0; font-size: 13.5px; color: var(--text-muted);">
+        LedgerLink runs <strong>zero AI inside the app</strong>. Connect your own Claude account using our remote MCP server so Claude does all the PDF/receipt reading and writes structured invoices straight into this live workspace.
+      </p>
+
+      <div style="margin-bottom: 16px;">
+        <label>Your Remote MCP Server URL</label>
+        <div style="display: flex; gap: 8px; margin-top: 6px;">
+          <input id="mcpUrlInput" readonly style="font-family: monospace; background: #f8fafc;" />
+          <button type="button" id="copyMcpUrlBtn" class="btn btn-primary btn-sm">Copy URL</button>
+        </div>
+      </div>
+
+      <h3 style="font-size: 14px; margin: 16px 0 8px;">Option 1: Claude Web (Recommended — 30 seconds)</h3>
+      <ol style="font-size: 13.5px; color: var(--text-muted); padding-left: 20px; margin: 0 0 16px;">
+        <li>Open <strong>claude.ai</strong> → <strong>Settings</strong> → <strong>Connectors</strong>.</li>
+        <li>Click <strong>Add custom connector</strong>, name it <code>LedgerLink</code>, and paste the MCP URL above.</li>
+        <li>Enable it in a new chat and paste a messy receipt, email, or PDF invoice!</li>
+      </ol>
+
+      <h3 style="font-size: 14px; margin: 16px 0 8px;">Option 2: Claude Desktop (via mcp-remote)</h3>
+      <div id="claudeDesktopConfig" class="code-block"></div>
+
+      <h3 style="font-size: 14px; margin: 16px 0 8px;">Try this prompt in Claude right now</h3>
+      <div id="samplePromptBlock" class="code-block">Add this vendor invoice to the "December Vendor &amp; SaaS Payouts" batch in LedgerLink:
+Vendor: Notion Labs Inc. | Invoice #NOT-2026-312 | Date: 2026-12-11 | Due: 2026-12-25 | Currency: USD
+Items: 15 Plus Plan seats @ $10 each, 1 AI add-on excluded, Tax: 0%.</div>
+      <button type="button" id="copySamplePromptBtn" class="btn btn-secondary btn-sm" style="margin-top: 8px;">Copy Sample Prompt</button>
+    </div>
+    <div class="dialog-foot">
+      <span style="font-size: 12px; color: var(--text-soft);">Tools exposed: create_batch, add_invoice, list_batches, list_invoices, update_invoice, get_batch_summary</span>
+      <button type="button" id="doneConnectDialogBtn" class="btn btn-primary">Done</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

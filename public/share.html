@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LedgerLink — Live Approval &amp; Settlement Sheet</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">LL</div>
+        <div>
+          <div class="brand-title">LedgerLink <span class="pill pill-indigo">Live Approval Link</span></div>
+          <div class="brand-sub" id="shareWorkspaceSub">Loading batch...</div>
+        </div>
+      </div>
+      <div class="actions-row">
+        <a id="downloadCsvBtn" class="btn btn-secondary btn-sm" href="#">Download CSV</a>
+        <button type="button" id="printSheetBtn" class="btn btn-secondary btn-sm">Print / PDF</button>
+        <a href="/" class="btn btn-primary btn-sm">Open Workspace</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="shareMain">
+    <div id="shareError" class="card hidden" style="padding: 32px; text-align: center;">
+      <h2 style="margin-top: 0;">Approval Link Not Found</h2>
+      <p style="color: var(--text-muted);">This share link may have expired or does not exist.</p>
+      <a href="/" class="btn btn-primary">Go to LedgerLink</a>
+    </div>
+
+    <div id="shareContent" class="hidden">
+      <div class="card" style="padding: 22px 24px; margin-bottom: 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:12px; font-weight:700; color:var(--primary); text-transform:uppercase; letter-spacing:0.05em;">
+              Live Settlement &amp; Approval Request
+            </div>
+            <h1 id="batchTitle" style="margin: 4px 0 6px; font-size: 24px;"></h1>
+            <p id="batchDesc" style="margin: 0; color: var(--text-muted); font-size: 14px;"></p>
+          </div>
+          <div id="batchStatusBadge"></div>
+        </div>
+
+        <div class="kpi-grid" id="shareTotalsGrid" style="margin-top: 18px; margin-bottom: 0;"></div>
+      </div>
+
+      <div class="main-grid">
+        <div id="shareInvoicesList" style="display:flex; flex-direction:column; gap:14px;"></div>
+
+        <aside class="card audit-card no-print">
+          <h2 class="section-title" style="margin-bottom: 6px;">Approver Sign-Off</h2>
+          <p style="font-size: 12.5px; color: var(--text-soft); margin: 0 0 14px;">
+            Review each invoice and submit your sign-off. Updates persist live even after the Claude session ends.
+          </p>
+
+          <form id="decisionForm" class="field" style="gap: 12px;">
+            <div class="field">
+              <label for="approverName">Your Name *</label>
+              <input id="approverName" required placeholder="e.g. Rohan Verma (Co-Founder)" />
+            </div>
+            <div class="field">
+              <label for="approverNote">Sign-Off Note</label>
+              <textarea id="approverNote" rows="3" placeholder="Approved for Friday NEFT/card run..."></textarea>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <button type="submit" data-decision="approved" class="btn btn-success">✓ Approve Entire Batch</button>
+              <button type="submit" data-decision="changes_requested" class="btn btn-danger-outline">Request Changes</button>
+            </div>
+          </form>
+
+          <div id="lastApproverBox" class="demo-box hidden" style="margin-top: 14px; margin-bottom: 0;"></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/share.js"></script>
+</body>
+</html>
