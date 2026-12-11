@@ -1,56 +1,75 @@
-# LedgerLink — Zero-AI Invoice & Expense Approval Portal (Claude MCP)
+# LedgerLink
 
-**LedgerLink** lets your customers use their own Claude subscription to parse messy PDF invoices, receipt photos, and vendor emails, then push structured line items into LedgerLink via **MCP (Model Context Protocol)**.
+LedgerLink is an invoice and expense approval portal built for teams that already use Claude. Instead of paying for AI API calls inside the app, the user sends messy receipts, PDFs, or vendor emails to Claude, and Claude logs structured line items into LedgerLink over MCP (Model Context Protocol).
 
-**Zero AI inside LedgerLink:** There are no OpenAI, Anthropic, or LLM API keys anywhere in this codebase. LedgerLink handles deterministic tax/total math, SQLite persistence, team editing, live shareable approval links, and CSV payout exports.
+Once an entry lands in LedgerLink, anyone on the finance team can inspect and edit it, recalculate GST/taxes deterministically, and publish a shareable approval link for a co-founder or accountant to sign off and export as CSV—even after the Claude chat ends.
 
----
+There are no OpenAI, Anthropic, or other LLM keys or SDKs anywhere in this repository (`GET /api/health` reports `ai_inside: false`).
 
-## Live Demo Credentials
+## Live Links
 
-- **Email:** `demo@ledgerlink.app`
-- **Password:** `volopay2026`
+- **Live App:** https://ledgerlink-fzqt.onrender.com
+- **Test Login:** `demo@ledgerlink.app` / `volopay2026` *(also pre-fillable with one click on the sign-in screen)*
+- **Sample Public Approval Link (no login required):** https://ledgerlink-fzqt.onrender.com/share/dec-vendor-ops-demo
+- **Remote MCP Endpoint:** `https://ledgerlink-fzqt.onrender.com/mcp`
 
----
+## Connecting to Claude
 
-## Connect to Claude (MCP)
+### Claude Web (`claude.ai` — Pro / Max / Team)
+1. Open **Settings -> Connectors -> Add custom connector**.
+2. Set the name to `LedgerLink` and the URL to `https://ledgerlink-fzqt.onrender.com/mcp`.
+3. Enable `LedgerLink` in a new chat and paste an invoice or receipt.
 
-Your remote MCP endpoint is:
-`https://<your-render-domain>/mcp`
+### Claude Desktop (Free & Paid Plans)
+Add the following block to `claude_desktop_config.json` and restart Claude Desktop:
 
-### Option A: Claude Web (`claude.ai`)
-1. Go to **Settings -> Connectors -> Add custom connector**.
-2. Name: `LedgerLink`
-3. URL: `https://<your-render-domain>/mcp`
-4. Start a new chat, enable the `LedgerLink` connector, and paste an invoice or receipt!
-
-### Option B: Claude Desktop (`claude_desktop_config.json`)
 ```json
 {
   "mcpServers": {
     "ledgerlink": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://<your-render-domain>/mcp"]
+      "args": ["-y", "mcp-remote", "https://ledgerlink-fzqt.onrender.com/mcp"]
     }
   }
 }
 ```
 
-### Exposed MCP Tools
-- `create_batch` — Create a named approval batch and get a live share link
-- `add_invoice` — Add a structured invoice/receipt with line items and tax rate
-- `list_batches` — List approval batches and totals by currency
-- `list_invoices` — Filter/search invoices by batch, status, or keyword
-- `update_invoice` — Edit invoice fields, line items, or status
-- `get_batch_summary` — Return batch breakdown and live external approval URL
+On Windows, if `npx` is blocked or slow to start inside Claude Desktop, point directly to the included Node bridge (`src/stdio-bridge.js`):
 
----
+```json
+{
+  "mcpServers": {
+    "ledgerlink": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\path\\to\\ledgerlink\\src\\stdio-bridge.js",
+        "https://ledgerlink-fzqt.onrender.com/mcp"
+      ]
+    }
+  }
+}
+```
 
-## Deploy to Render (Free Tier)
+## Available MCP Tools
 
-1. Push this folder (`ledgerlink`) to a GitHub repository.
-2. Open [Render Dashboard](https://dashboard.render.com) -> **New +** -> **Blueprint** (or **Web Service**).
-3. Connect the repository (Render auto-detects `render.yaml` with Node 24, `npm install`, `npm start`).
-4. Once live, copy your `https://<app>.onrender.com` URL and share:
-   - **Live App:** `https://<app>.onrender.com`
-   - **Remote MCP Link:** `https://<app>.onrender.com/mcp`
+- `create_batch` — Creates a named approval batch and returns a live share URL.
+- `add_invoice` — Logs a parsed invoice with line items and tax rate, then computes subtotal, tax, and total.
+- `list_batches` — Lists all batches along with multi-currency totals.
+- `list_invoices` — Filters invoices by batch, status, or search text.
+- `update_invoice` — Updates invoice fields, line items, tax rate, or approval status.
+- `get_batch_summary` — Returns a batch breakdown and its external approval link.
+
+## Architecture
+
+- **Backend:** Node.js 24, Express 5, `@modelcontextprotocol/sdk` (Streamable HTTP at `/mcp` and SSE fallback at `/sse`).
+- **Storage:** Built-in `node:sqlite` (`DatabaseSync`) with automatic demo workspace seeding on startup.
+- **Frontend:** Vanilla HTML, CSS, and ES modules in `public/` with live polling and CSV payout export.
+
+## Running Locally
+
+```bash
+npm install
+npm start
+```
+
+The app starts on `http://localhost:3000`.
